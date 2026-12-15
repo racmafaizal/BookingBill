@@ -1,10 +1,10 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { ContactShadows, Grid, Html, OrbitControls } from "@react-three/drei";
+import { Grid, OrbitControls } from "@react-three/drei";
 import * as THREE from "three";
-import { BilliardTable, STATUS_META } from "@/types/billiard";
+import { BilliardTable } from "@/types/billiard";
 import { Compass, Eye, RotateCcw, Sparkles } from "lucide-react";
 
 type CameraPreset = "ISO" | "TOP" | "VIP";
@@ -24,6 +24,82 @@ const LED_COLORS = {
   PLAYING: "#06b6d4",
   MAINTENANCE: "#64748b",
 };
+
+/**
+ * Pure WebGL Sprite Badge (no DOM portals -> zero React removeChild errors on unmount!)
+ */
+function SpriteLabel({
+  text,
+  bgColor,
+  dotColor,
+  position,
+  scale = [1.55, 0.44, 1],
+}: {
+  text: string;
+  bgColor: string;
+  dotColor?: string;
+  position: [number, number, number];
+  scale?: [number, number, number];
+}) {
+  const texture = useMemo(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 256;
+    canvas.height = 72;
+    const ctx = canvas.getContext("2d");
+    if (ctx) {
+      ctx.clearRect(0, 0, 256, 72);
+      // Rounded pill background
+      const r = 28;
+      ctx.beginPath();
+      ctx.moveTo(r, 6);
+      ctx.lineTo(256 - r, 6);
+      ctx.quadraticCurveTo(250, 6, 250, r);
+      ctx.lineTo(250, 72 - r);
+      ctx.quadraticCurveTo(250, 66, 256 - r, 66);
+      ctx.lineTo(r, 66);
+      ctx.quadraticCurveTo(6, 66, 6, 72 - r);
+      ctx.lineTo(6, r);
+      ctx.quadraticCurveTo(6, 6, r, 6);
+      ctx.closePath();
+      ctx.fillStyle = bgColor;
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = "rgba(255,255,255,0.28)";
+      ctx.stroke();
+
+      // Optional status dot
+      let textX = 128;
+      if (dotColor) {
+        ctx.beginPath();
+        ctx.arc(38, 36, 10, 0, Math.PI * 2);
+        ctx.fillStyle = dotColor;
+        ctx.fill();
+        textX = 140;
+      }
+
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 28px 'Segoe UI', Arial, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(text, textX, 38);
+    }
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.needsUpdate = true;
+    return tex;
+  }, [text, bgColor, dotColor]);
+
+  useEffect(() => {
+    return () => {
+      texture.dispose();
+    };
+  }, [texture]);
+
+  return (
+    <sprite position={position} scale={scale}>
+      <spriteMaterial map={texture} transparent depthTest={false} />
+    </sprite>
+  );
+}
 
 function CameraController({
   preset,
@@ -93,9 +169,9 @@ function FpsMonitor({
     if (now - lastTime.current >= 1000) {
       const fps = Math.round((frames.current * 1000) / (now - lastTime.current));
       onFps(fps);
-      if (fps < 20) {
+      if (fps < 15) {
         lowStreak.current += 1;
-        if (lowStreak.current >= 4) {
+        if (lowStreak.current >= 5) {
           onLowFps();
         }
       } else {
@@ -148,7 +224,7 @@ function BilliardTableMesh({
       {/* Selection / Hover Ring (Bitly Orange when selected) */}
       {(selected || hovered) && (
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]}>
-          <ringGeometry args={[1.85, 2.08, 36]} />
+          <ringGeometry args={[1.85, 2.08, 32]} />
           <meshBasicMaterial
             color={selected ? "#ee6123" : ledColor}
             transparent
@@ -160,7 +236,7 @@ function BilliardTableMesh({
       {/* Status Under-Glow Pad */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.01, 0]}>
         <planeGeometry args={[3.1, 1.85]} />
-        <meshBasicMaterial color={ledColor} transparent opacity={0.16} />
+        <meshBasicMaterial color={ledColor} transparent opacity={0.18} />
       </mesh>
 
       {/* 4 Legs */}
@@ -170,14 +246,14 @@ function BilliardTableMesh({
         [-1.15, 0.38, 0.58],
         [1.15, 0.38, 0.58],
       ].map(([x, y, z], idx) => (
-        <mesh key={idx} position={[x, y, z]} castShadow>
+        <mesh key={idx} position={[x, y, z]}>
           <boxGeometry args={[0.16, 0.76, 0.16]} />
           <meshStandardMaterial color="#0f172a" metalness={0.5} roughness={0.4} />
         </mesh>
       ))}
 
       {/* Cabinet Body */}
-      <mesh position={[0, 0.76, 0]} castShadow receiveShadow>
+      <mesh position={[0, 0.76, 0]}>
         <boxGeometry args={[2.8, 0.24, 1.56]} />
         <meshStandardMaterial
           color={table.category === "VIP" ? "#1e293b" : "#16263b"}
@@ -188,7 +264,7 @@ function BilliardTableMesh({
 
       {/* Status LED Strip */}
       <mesh position={[0, 0.66, 0]}>
-        <boxGeometry args={[2.84, 0.045, 1.6]} />
+        <boxGeometry args={[2.84, 0.05, 1.6]} />
         <meshStandardMaterial
           color={ledColor}
           emissive={ledColor}
@@ -197,25 +273,25 @@ function BilliardTableMesh({
       </mesh>
 
       {/* Felt Surface */}
-      <mesh position={[0, 0.89, 0]} receiveShadow>
+      <mesh position={[0, 0.89, 0]}>
         <boxGeometry args={[2.52, 0.04, 1.28]} />
         <meshStandardMaterial color={feltColor} roughness={0.85} />
       </mesh>
 
       {/* Cushion Rails */}
-      <mesh position={[0, 0.93, -0.71]} castShadow>
+      <mesh position={[0, 0.93, -0.71]}>
         <boxGeometry args={[2.82, 0.11, 0.14]} />
         <meshStandardMaterial color="#0f172a" roughness={0.35} metalness={0.3} />
       </mesh>
-      <mesh position={[0, 0.93, 0.71]} castShadow>
+      <mesh position={[0, 0.93, 0.71]}>
         <boxGeometry args={[2.82, 0.11, 0.14]} />
         <meshStandardMaterial color="#0f172a" roughness={0.35} metalness={0.3} />
       </mesh>
-      <mesh position={[-1.34, 0.93, 0]} castShadow>
+      <mesh position={[-1.34, 0.93, 0]}>
         <boxGeometry args={[0.14, 0.11, 1.56]} />
         <meshStandardMaterial color="#0f172a" roughness={0.35} metalness={0.3} />
       </mesh>
-      <mesh position={[1.34, 0.93, 0]} castShadow>
+      <mesh position={[1.34, 0.93, 0]}>
         <boxGeometry args={[0.14, 0.11, 1.56]} />
         <meshStandardMaterial color="#0f172a" roughness={0.35} metalness={0.3} />
       </mesh>
@@ -230,7 +306,7 @@ function BilliardTableMesh({
         [1.24, 0.92, 0.62],
       ].map(([x, y, z], i) => (
         <mesh key={i} position={[x, y, z]}>
-          <cylinderGeometry args={[0.075, 0.075, 0.05, 12]} />
+          <cylinderGeometry args={[0.075, 0.075, 0.05, 10]} />
           <meshStandardMaterial color="#020617" />
         </mesh>
       ))}
@@ -239,7 +315,7 @@ function BilliardTableMesh({
       {table.status !== "MAINTENANCE" && (
         <group position={[0, 0.945, 0]}>
           <mesh position={[-0.7, 0, table.status === "PLAYING" ? 0.18 : 0]}>
-            <sphereGeometry args={[0.04, 12, 12]} />
+            <sphereGeometry args={[0.04, 10, 10]} />
             <meshStandardMaterial color="#f8fafc" roughness={0.15} />
           </mesh>
           {(table.status === "PLAYING"
@@ -260,7 +336,7 @@ function BilliardTableMesh({
               ]
           ).map(([bx, bz, col], idx) => (
             <mesh key={idx} position={[bx as number, 0, bz as number]}>
-              <sphereGeometry args={[0.04, 12, 12]} />
+              <sphereGeometry args={[0.04, 10, 10]} />
               <meshStandardMaterial color={col as string} roughness={0.2} />
             </mesh>
           ))}
@@ -283,36 +359,14 @@ function BilliardTableMesh({
         </mesh>
       </group>
 
-      {/* Crisp Floating Badge */}
-      <Html
+      {/* Pure WebGL Sprite Badge */}
+      <SpriteLabel
+        text={table.category === "VIP" ? `${table.code} VIP` : table.code}
+        bgColor={selected ? "#ee6123" : "#031f39"}
+        dotColor={selected ? "#ffffff" : ledColor}
         position={[0, 1.55, 0]}
-        center
-        distanceFactor={15}
-        style={{ pointerEvents: "none" }}
-      >
-        <div
-          className={`flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[11px] font-bold shadow-md transition ${
-            selected
-              ? "scale-110 border-[#ee6123] bg-[#ee6123] text-white"
-              : "border-white/20 bg-[#031f39]/90 text-white"
-          }`}
-        >
-          <span
-            className="h-2 w-2 rounded-full"
-            style={{ backgroundColor: selected ? "#ffffff" : ledColor }}
-          />
-          <span className="tabular-nums">{table.code}</span>
-          {table.category === "VIP" && (
-            <span
-              className={`rounded-full px-1.5 text-[9px] font-extrabold ${
-                selected ? "bg-white/25 text-white" : "bg-amber-400/20 text-amber-300"
-              }`}
-            >
-              VIP
-            </span>
-          )}
-        </div>
-      </Html>
+        scale={selected ? [1.75, 0.5, 1] : [1.45, 0.42, 1]}
+      />
     </group>
   );
 }
@@ -321,7 +375,7 @@ function VenueArchitecture() {
   return (
     <group>
       {/* Bitly Deep Navy Lounge Floor */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0.5, -0.01, 0]} receiveShadow>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0.5, -0.01, 0]}>
         <planeGeometry args={[22, 18]} />
         <meshStandardMaterial color="#041b31" roughness={0.88} metalness={0.1} />
       </mesh>
@@ -362,7 +416,7 @@ function VenueArchitecture() {
 
       {/* Cashier / Bar Counter */}
       <group position={[-3, 0.55, -8.3]}>
-        <mesh castShadow receiveShadow>
+        <mesh>
           <boxGeometry args={[9, 1.1, 1.1]} />
           <meshStandardMaterial color="#0a2d4d" roughness={0.4} metalness={0.3} />
         </mesh>
@@ -370,19 +424,21 @@ function VenueArchitecture() {
           <boxGeometry args={[9.1, 0.06, 1.2]} />
           <meshStandardMaterial color="#1d4d7a" roughness={0.3} metalness={0.5} />
         </mesh>
-        <Html position={[0, 1.15, 0]} center distanceFactor={18} style={{ pointerEvents: "none" }}>
-          <div className="whitespace-nowrap rounded-full border border-white/20 bg-[#031f39]/90 px-3 py-0.5 text-[10px] font-bold uppercase tracking-widest text-slate-200">
-            POS Kasir &amp; Bar Counter
-          </div>
-        </Html>
+        <SpriteLabel
+          text="POS KASIR & BAR"
+          bgColor="#0a2d4d"
+          position={[0, 1.35, 0]}
+          scale={[3.2, 0.65, 1]}
+        />
       </group>
 
-      {/* VIP Label */}
-      <Html position={[6.4, 2.55, -6.5]} center distanceFactor={18} style={{ pointerEvents: "none" }}>
-        <div className="whitespace-nowrap rounded-full border border-[#ee6123]/60 bg-[#ee6123]/20 px-3 py-0.5 text-[10px] font-bold uppercase tracking-widest text-orange-200">
-          VIP Private Lounge
-        </div>
-      </Html>
+      {/* VIP Zone Label */}
+      <SpriteLabel
+        text="VIP LOUNGE"
+        bgColor="#ee6123"
+        position={[6.4, 2.75, -6.4]}
+        scale={[2.6, 0.6, 1]}
+      />
     </group>
   );
 }
@@ -411,8 +467,8 @@ export function BilliardLounge3D({
   return (
     <div className="relative h-full w-full overflow-hidden rounded-2xl bg-[#031f39]">
       <Canvas
-        shadows
-        dpr={[1, 1.5]}
+        dpr={[1, 1.25]}
+        gl={{ antialias: true, powerPreference: "default" }}
         camera={{ position: CAMERA_PRESETS.ISO.pos, fov: 42, near: 0.1, far: 100 }}
         onCreated={({ gl }) => {
           const dom = gl.domElement;
@@ -425,13 +481,8 @@ export function BilliardLounge3D({
         <color attach="background" args={["#031f39"]} />
         <fog attach="fog" args={["#031f39", 24, 54]} />
 
-        <ambientLight intensity={0.7} />
-        <directionalLight
-          position={[-8, 18, 10]}
-          intensity={1.2}
-          castShadow
-          shadow-mapSize={[1024, 1024]}
-        />
+        <ambientLight intensity={0.8} />
+        <directionalLight position={[-8, 18, 10]} intensity={1.15} />
         <pointLight position={[6.4, 6, 0]} intensity={1.3} color="#fed7aa" distance={18} />
         <pointLight position={[-3, 6, 0]} intensity={1.1} color="#bae6fd" distance={20} />
 
@@ -446,19 +497,11 @@ export function BilliardLounge3D({
           />
         ))}
 
-        <ContactShadows
-          position={[0.5, 0.005, 0]}
-          opacity={0.45}
-          scale={24}
-          blur={2}
-          far={4}
-        />
-
         <CameraController preset={preset} presetTick={presetTick} />
         <FpsMonitor
           onFps={setFps}
           onLowFps={() =>
-            onAutoFallback("Performa WebGL < 20 FPS terdeteksi — beralih ke Denah 2D ringan.")
+            onAutoFallback("Performa WebGL < 15 FPS terdeteksi — beralih ke Denah 2D ringan.")
           }
         />
       </Canvas>

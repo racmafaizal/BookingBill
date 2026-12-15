@@ -44,7 +44,7 @@ export function TableActionDrawer({ table }: { table: BilliardTable | null }) {
     currentUser,
   } = useVenue();
 
-  const [nowMs, setNowMs] = useState(() => Date.now());
+  const [nowMs, setNowMs] = useState<number | null>(null);
   const [billingMode, setBillingMode] = useState<BillingMode>("OPEN_BILLING");
   const [packageMinutes, setPackageMinutes] = useState<number>(120);
   const [customerLabel, setCustomerLabel] = useState<string>("");
@@ -58,6 +58,7 @@ export function TableActionDrawer({ table }: { table: BilliardTable | null }) {
   const [completedTrx, setCompletedTrx] = useState<Transaction | null>(null);
 
   useEffect(() => {
+    setNowMs(Date.now());
     const timer = setInterval(() => setNowMs(Date.now()), 1000);
     return () => clearInterval(timer);
   }, []);
@@ -79,9 +80,10 @@ export function TableActionDrawer({ table }: { table: BilliardTable | null }) {
   const meta = STATUS_META[table.status];
   const canOperate =
     currentUser?.role === "ADMIN" || currentUser?.role === "CASHIER";
-  const bill = table.active_session
-    ? calculateSessionBilling(table.active_session, nowMs)
-    : null;
+  const bill =
+    table.active_session && nowMs !== null
+      ? calculateSessionBilling(table.active_session, nowMs)
+      : null;
 
   const qrUrl = table.active_session
     ? `/table/${table.code}?token=${table.active_session.qr_session_token}`

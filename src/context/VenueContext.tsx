@@ -149,11 +149,10 @@ export function VenueProvider({ children }: { children: React.ReactNode }) {
   const [fallbackReason, setFallbackReason] = useState<string | null>(null);
   const [currentUser, setCurrentUser] = useState<StaffUser | null>(DEMO_USERS.ADMIN);
   const [realtimeConnected, setRealtimeConnected] = useState(true);
-  const [lastSyncedAt, setLastSyncedAt] = useState<string>(() =>
-    new Date().toLocaleTimeString("id-ID")
-  );
+  const [lastSyncedAt, setLastSyncedAt] = useState<string>("--:--:--");
 
   useEffect(() => {
+    setLastSyncedAt(new Date().toLocaleTimeString("id-ID"));
     try {
       const sTables = localStorage.getItem(STORAGE_TABLES);
       if (sTables) setTables(JSON.parse(sTables));
