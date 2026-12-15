@@ -1,0 +1,363 @@
+import {
+  BilliardTable,
+  Booking,
+  CashierShift,
+  FnbItem,
+  StaffRole,
+  StaffUser,
+  Transaction,
+} from "@/types/billiard";
+
+export const DEMO_USERS: Record<StaffRole, StaffUser> = {
+  ADMIN: {
+    id: "usr-admin-01",
+    name: "Raka Pratama",
+    email: "admin@lounge3d.local",
+    role: "ADMIN",
+  },
+  CASHIER: {
+    id: "usr-cashier-01",
+    name: "Dina Kusuma",
+    email: "kasir@lounge3d.local",
+    role: "CASHIER",
+  },
+  KITCHEN: {
+    id: "usr-kitchen-01",
+    name: "Budi Santoso",
+    email: "kitchen@lounge3d.local",
+    role: "KITCHEN",
+  },
+};
+
+export function createSeedFnbItems(): FnbItem[] {
+  return [
+    { id: "fnb-01", category: "DRINK", name: "Es Teh Manis Jumbo", price: 12000, is_available: true, station: "BAR" },
+    { id: "fnb-02", category: "DRINK", name: "Kopi Susu Gula Aren", price: 24000, is_available: true, station: "BAR" },
+    { id: "fnb-03", category: "DRINK", name: "Americano Iced", price: 22000, is_available: true, station: "BAR" },
+    { id: "fnb-04", category: "DRINK", name: "Lemon Tea Mint", price: 18000, is_available: true, station: "BAR" },
+    { id: "fnb-05", category: "DRINK", name: "Air Mineral 600ml", price: 8000, is_available: true, station: "BAR" },
+    { id: "fnb-06", category: "SNACK", name: "French Fries Truffle", price: 28000, is_available: true, station: "KITCHEN" },
+    { id: "fnb-07", category: "SNACK", name: "Mix Platter Lounge", price: 48000, is_available: true, station: "KITCHEN" },
+    { id: "fnb-08", category: "SNACK", name: "Chicken Wings BBQ (6pcs)", price: 38000, is_available: true, station: "KITCHEN" },
+    { id: "fnb-09", category: "FOOD", name: "Nasi Goreng Spesial Cue", price: 35000, is_available: true, station: "KITCHEN" },
+    { id: "fnb-10", category: "FOOD", name: "Rice Bowl Chicken Salted Egg", price: 36000, is_available: true, station: "KITCHEN" },
+    { id: "fnb-11", category: "FOOD", name: "Mie Goreng Tek-Tek", price: 30000, is_available: true, station: "KITCHEN" },
+    { id: "fnb-12", category: "SNACK", name: "Nachos Cheese Beef", price: 42000, is_available: false, station: "KITCHEN" },
+  ];
+}
+
+function minutesAgoISO(minutes: number): string {
+  return new Date(Date.now() - minutes * 60 * 1000).toISOString();
+}
+
+function todayAtISO(hour: number, minute = 0): string {
+  const d = new Date();
+  d.setHours(hour, minute, 0, 0);
+  return d.toISOString();
+}
+
+export function createSeedBookings(): Booking[] {
+  return [
+    {
+      id: "bk-demo-01",
+      booking_code: "BK-20261215-014",
+      table_id: "tbl-03",
+      table_code: "T03",
+      table_name: "Meja 03 · Main Hall",
+      customer_name: "Dimas Pratama",
+      customer_phone: "081234567890",
+      start_time: todayAtISO(19, 0),
+      end_time: todayAtISO(21, 0),
+      duration_hours: 2,
+      dp_proof_note: "DP BCA Rp50.000 (Verified)",
+      status: "CONFIRMED",
+      created_at: minutesAgoISO(95),
+    },
+    {
+      id: "bk-demo-02",
+      booking_code: "BK-20261215-019",
+      table_id: "tbl-10",
+      table_code: "T10",
+      table_name: "VIP 02 · Private Lounge",
+      customer_name: "Kevin Wijaya",
+      customer_phone: "081398765432",
+      start_time: todayAtISO(20, 0),
+      end_time: todayAtISO(22, 0),
+      duration_hours: 2,
+      dp_proof_note: "DP QRIS Rp75.000",
+      status: "CONFIRMED",
+      created_at: minutesAgoISO(60),
+    },
+    {
+      id: "bk-demo-03",
+      booking_code: "BK-20261215-022",
+      table_id: "tbl-06",
+      table_code: "T06",
+      table_name: "Meja 06 · Center",
+      customer_name: "Salsa Nuraini",
+      customer_phone: "085711223344",
+      start_time: todayAtISO(18, 0),
+      end_time: todayAtISO(20, 0),
+      duration_hours: 2,
+      dp_proof_note: "Transfer Mandiri Rp50.000 — menunggu cek",
+      status: "PENDING",
+      created_at: minutesAgoISO(12),
+    },
+  ];
+}
+
+export function createSeedShift(): CashierShift {
+  return {
+    id: "shift-demo-01",
+    cashier_name: "Dina Kusuma",
+    opened_at: minutesAgoISO(180),
+    closed_at: null,
+    opening_cash: 500000,
+    closing_cash: null,
+    status: "OPEN",
+  };
+}
+
+export function createSeedTransactions(): Transaction[] {
+  return [
+    {
+      id: "trx-demo-01",
+      invoice_no: "INV-20261215-001",
+      shift_id: "shift-demo-01",
+      table_code: "T02",
+      table_name: "Meja 02 · Main Hall",
+      customer_label: "Walk-in · Fajar",
+      billing_mode: "PACKAGE",
+      started_at: minutesAgoISO(165),
+      ended_at: minutesAgoISO(45),
+      duration_minutes: 120,
+      overtime_minutes: 0,
+      table_subtotal: 90000,
+      fnb_subtotal: 64000,
+      tax_amount: 0,
+      grand_total: 154000,
+      payment_method: "QRIS_STATIC",
+      cash_received: 154000,
+      change_amount: 0,
+      cashier_name: "Dina Kusuma",
+      paid_at: minutesAgoISO(44),
+      fnb_lines: [
+        { name: "Kopi Susu Gula Aren", qty: 1, unit_price: 24000, subtotal: 24000 },
+        { name: "French Fries Truffle", qty: 1, unit_price: 28000, subtotal: 28000 },
+        { name: "Es Teh Manis Jumbo", qty: 1, unit_price: 12000, subtotal: 12000 },
+      ],
+    },
+  ];
+}
+
+export function createSeedTables(): BilliardTable[] {
+  return [
+    {
+      id: "tbl-01",
+      code: "T01",
+      name: "Meja 01 · Main Hall",
+      category: "REGULER",
+      hourly_rate: 45000,
+      status: "PLAYING",
+      pos_x: -6,
+      pos_z: -5.5,
+      rotation_y: 0,
+      is_active: true,
+      active_session: {
+        id: "ses-demo-01",
+        billing_mode: "OPEN_BILLING",
+        package_minutes: null,
+        hourly_rate_snapshot: 45000,
+        started_at: minutesAgoISO(42),
+        qr_session_token: "qrs-8f2a9c10-4b11-4d9a-a201-9f30e211a001",
+        customer_label: "Walk-in · Andi",
+        orders: [
+          {
+            id: "ord-demo-01",
+            ordered_by: "CUSTOMER_QR",
+            status: "PENDING",
+            created_at: minutesAgoISO(4),
+            items: [
+              {
+                id: "oi-01",
+                item_id: "fnb-01",
+                name: "Es Teh Manis Jumbo",
+                qty: 2,
+                unit_price_snapshot: 12000,
+                notes: "Es sedikit",
+                station: "BAR",
+                status: "ACTIVE",
+              },
+              {
+                id: "oi-02",
+                item_id: "fnb-06",
+                name: "French Fries Truffle",
+                qty: 1,
+                unit_price_snapshot: 28000,
+                notes: "Saos terpisah",
+                station: "KITCHEN",
+                status: "ACTIVE",
+              },
+            ],
+          },
+        ],
+      },
+    },
+    {
+      id: "tbl-02",
+      code: "T02",
+      name: "Meja 02 · Main Hall",
+      category: "REGULER",
+      hourly_rate: 45000,
+      status: "AVAILABLE",
+      pos_x: -6,
+      pos_z: -1.8,
+      rotation_y: 0,
+      is_active: true,
+      active_session: null,
+    },
+    {
+      id: "tbl-03",
+      code: "T03",
+      name: "Meja 03 · Main Hall",
+      category: "REGULER",
+      hourly_rate: 45000,
+      status: "BOOKED",
+      pos_x: -6,
+      pos_z: 1.9,
+      rotation_y: 0,
+      is_active: true,
+      active_session: null,
+      booked_note: "BK-20261215-014 · Dimas Pratama (19:00–21:00)",
+    },
+    {
+      id: "tbl-04",
+      code: "T04",
+      name: "Meja 04 · Main Hall",
+      category: "REGULER",
+      hourly_rate: 45000,
+      status: "AVAILABLE",
+      pos_x: -6,
+      pos_z: 5.6,
+      rotation_y: 0,
+      is_active: true,
+      active_session: null,
+    },
+    {
+      id: "tbl-05",
+      code: "T05",
+      name: "Meja 05 · Center",
+      category: "REGULER",
+      hourly_rate: 50000,
+      status: "PLAYING",
+      pos_x: 0,
+      pos_z: -5.5,
+      rotation_y: 0,
+      is_active: true,
+      active_session: {
+        id: "ses-demo-02",
+        billing_mode: "PACKAGE",
+        package_minutes: 120,
+        hourly_rate_snapshot: 50000,
+        started_at: minutesAgoISO(132),
+        qr_session_token: "qrs-3b7e1d44-8c20-4e11-b902-1c82d455b005",
+        customer_label: "Paket 2 Jam · Reza",
+        orders: [
+          {
+            id: "ord-demo-02",
+            ordered_by: "STAFF",
+            status: "PREPARING",
+            created_at: minutesAgoISO(17), // >15m late warning demo for KDS!
+            items: [
+              {
+                id: "oi-03",
+                item_id: "fnb-07",
+                name: "Mix Platter Lounge",
+                qty: 1,
+                unit_price_snapshot: 48000,
+                station: "KITCHEN",
+                status: "ACTIVE",
+              },
+            ],
+          },
+        ],
+      },
+    },
+    {
+      id: "tbl-06",
+      code: "T06",
+      name: "Meja 06 · Center",
+      category: "REGULER",
+      hourly_rate: 50000,
+      status: "AVAILABLE",
+      pos_x: 0,
+      pos_z: -1.8,
+      rotation_y: 0,
+      is_active: true,
+      active_session: null,
+    },
+    {
+      id: "tbl-07",
+      code: "T07",
+      name: "Meja 07 · Center",
+      category: "REGULER",
+      hourly_rate: 50000,
+      status: "MAINTENANCE",
+      pos_x: 0,
+      pos_z: 1.9,
+      rotation_y: 0,
+      is_active: true,
+      active_session: null,
+      booked_note: "Penggantian kain laken (felt)",
+    },
+    {
+      id: "tbl-08",
+      code: "T08",
+      name: "Meja 08 · Center",
+      category: "REGULER",
+      hourly_rate: 50000,
+      status: "AVAILABLE",
+      pos_x: 0,
+      pos_z: 5.6,
+      rotation_y: 0,
+      is_active: true,
+      active_session: null,
+    },
+    {
+      id: "tbl-09",
+      code: "T09",
+      name: "VIP 01 · Private Lounge",
+      category: "VIP",
+      hourly_rate: 75000,
+      status: "PLAYING",
+      pos_x: 6.4,
+      pos_z: -3.2,
+      rotation_y: 90,
+      is_active: true,
+      active_session: {
+        id: "ses-demo-03",
+        billing_mode: "OPEN_BILLING",
+        package_minutes: null,
+        hourly_rate_snapshot: 75000,
+        started_at: minutesAgoISO(19),
+        qr_session_token: "qrs-9a4c6e71-1d05-4a88-c309-7f41b999c009",
+        customer_label: "VIP · Hendra & Tim",
+        orders: [],
+      },
+    },
+    {
+      id: "tbl-10",
+      code: "T10",
+      name: "VIP 02 · Private Lounge",
+      category: "VIP",
+      hourly_rate: 75000,
+      status: "BOOKED",
+      pos_x: 6.4,
+      pos_z: 3.2,
+      rotation_y: 90,
+      is_active: true,
+      active_session: null,
+      booked_note: "BK-20261215-019 · Kevin Wijaya (20:00–22:00)",
+    },
+  ];
+}
